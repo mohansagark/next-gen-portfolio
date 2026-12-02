@@ -48,8 +48,13 @@ export function readLocal(name) {
   return JSON.parse(readFileSync(p, "utf8"));
 }
 
+/** Career jobs live in Cloudflare D1 and are served by the career-api Worker. */
+export const CAREER_API_URL =
+  "https://career-api.mohansagar.workers.dev/data/experience.json";
+
 /** CDN URL used when PORTFOLIO_DATA_DIR is unset or the file is missing. */
 export function remoteContentUrl(name) {
+  if (name === "experience") return process.env.CAREER_API_URL || CAREER_API_URL;
   return `${RAW_BASE}/data/${name}.json`;
 }
 
@@ -57,14 +62,11 @@ async function fetchJson(name) {
   const local = readLocal(name);
   if (local) return local;
 
-  // 1h safety-net window: real content edits already trigger an instant full
-  // rebuild via rebuild-portfolio.yml's Vercel deploy hook, so this value only
-  // needs to catch a missed/failed hook — it doesn't buy real-time freshness.
-  // A short window here regenerates every route on every visit past its
-  // staleness point (this fetch runs in root layout.js), which was burning
-  // ISR write quota on ordinary traffic for no freshness benefit.
+  // Experience is edited in D1, with no git commit to trigger a rebuild, so
+  // refresh it about once a minute. The other CMS files still change through
+  // the portfolio-data workflow and keep the long safety-net window.
   const res = await fetch(remoteContentUrl(name), {
-    next: { revalidate: 3600 },
+    next: { revalidate: name === "experience" ? 60 : 3600 },
   });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return res.json();

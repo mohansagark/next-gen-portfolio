@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
+  CAREER_API_URL,
   localDataDir,
   readLocal,
   remoteContentUrl,
@@ -12,7 +13,8 @@ import {
 import { RAW_BASE } from "../contentMapping.js";
 import { seedContent, getContent } from "../contentStore.js";
 
-test("remoteContentUrl points at the admin CDN data path", () => {
+test("remoteContentUrl points experience at Cloudflare and the rest at the admin CDN", () => {
+  assert.equal(remoteContentUrl("experience"), CAREER_API_URL);
   assert.equal(
     remoteContentUrl("skills"),
     `${RAW_BASE}/data/skills.json`
